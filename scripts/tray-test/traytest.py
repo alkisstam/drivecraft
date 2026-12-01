@@ -192,16 +192,21 @@ def main():
         click(svc, menu, ids["Open DriveCraft"])
         check(wait(visible, 10), "the menu item Open DriveCraft shows the window")
     else:
-        # winit cannot hide a window on Wayland: closing minimizes it. sway
-        # has no minimized state, so only the process is checked.
+        # winit cannot hide a window on Wayland: closing really closes it,
+        # and the tray opens a new window.
         subprocess.run(["swaymsg", f'[app_id="{APP_ID}"] kill'], check=False, capture_output=True)
-        time.sleep(3)
+        check(wait(lambda: not visible(), 10), "closing the window closes it")
+        time.sleep(2)
         check(proc.poll() is None, "DriveCraft continues after closing the window")
-        activate(svc, path)
-        click(svc, menu, ids["Open DriveCraft"])
+        click(svc, menu, ids["Sync now"])
         time.sleep(1)
-        check(proc.poll() is None and sway_window() is not None,
-              "after a left click and Open DriveCraft, DriveCraft runs and the window exists")
+        check(proc.poll() is None, "DriveCraft runs after Sync now with the window closed")
+        activate(svc, path)
+        check(wait(visible, 10), "a left click opens the window again")
+        subprocess.run(["swaymsg", f'[app_id="{APP_ID}"] kill'], check=False, capture_output=True)
+        check(wait(lambda: not visible(), 10), "closing the window again closes it")
+        click(svc, menu, ids["Open DriveCraft"])
+        check(wait(visible, 10), "the menu item Open DriveCraft opens the window again")
 
     click(svc, menu, ids["Sync now"])
     time.sleep(1)
@@ -222,7 +227,7 @@ def main():
     check(bool(items), "after --autostart, the tray item registers")
     time.sleep(5)
     check(proc.poll() is None, "DriveCraft runs after --autostart")
-    if MODE == "x11" and items:
+    if items:
         check(not visible(), "after --autostart, the window stays hidden")
         activate(*address(items[0]))
         check(wait(visible, 10), "after --autostart, a left click shows the window")
