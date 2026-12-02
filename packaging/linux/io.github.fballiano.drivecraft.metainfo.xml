@@ -83,6 +83,18 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.16.0" date="2026-12-02">
+      <description>
+        <ul>
+          <li>New: SFTP servers. You type the server address, your user name, your password, and the folder to sync. DriveCraft makes an SSH key for this computer and adds it to the server. Then it deletes your password. A Hetzner Storage Box is an SFTP server: DriveCraft finds it from the address.</li>
+          <li>New: S3 storage, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner Object Storage, or MinIO. You type the server address, the bucket, and an access key. DriveCraft keeps the access key in its rclone file.</li>
+          <li>When an access key or an SSH key stops working, DriveCraft tells you and asks you to sign in again.</li>
+          <li>When the sign-in to a new account fails, the error shows under the provider buttons. Before, the page showed only the buttons again.</li>
+          <li>OneDrive: when rclone cannot use the first drive of your account after the sign-in, DriveCraft continues, and finds your drive.</li>
+          <li>After a sync that stopped with a critical error, the next sync compares all files again (full resync). It deletes nothing.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.15.0" date="2026-12-01">
       <description>
         <ul>
