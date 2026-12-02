@@ -53,53 +53,59 @@ on:
 permissions:
   contents: read
 
+# A pull request: a new push cancels the run of the older one. A push: one
+# run for each commit, so the tag of a version cancels the run of the same
+# commit on main (macOS runners are rare).
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  lint:
-    name: Lint and test (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest, ubuntu-24.04]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v7
-      - name: Install Linux libraries
-        if: runner.os == 'Linux'
-        run: |
-          scripts/ci-apt.sh libxkbcommon-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev
-      - name: Install Rust
-        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy && rustup default stable
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - run: cargo test --workspace --locked
-
+  # Each job also lints and tests (`test`): macOS runners are rare, so there
+  # is no job only for that. One macOS job builds both Macs: the arm64
+  # runner builds x86_64 too. `targets` and `names` are pairs, in order.
   build:
     name: Build ${{ matrix.name }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: macos-arm64, os: macos-latest, target: aarch64-apple-darwin }
-          - { name: macos-x64, os: macos-latest, target: x86_64-apple-darwin }
-          - { name: windows-x64, os: windows-latest, target: x86_64-pc-windows-msvc }
-          - { name: windows-arm64, os: windows-11-arm, target: aarch64-pc-windows-msvc }
-          - { name: linux-x64, os: ubuntu-24.04, target: x86_64-unknown-linux-gnu }
-          - { name: linux-arm64, os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu }
+          - name: macos
+            os: macos-latest
+            targets: aarch64-apple-darwin x86_64-apple-darwin
+            names: macos-arm64 macos-x64
+            test: true
+          - name: windows-x64
+            os: windows-latest
+            targets: x86_64-pc-windows-msvc
+            names: windows-x64
+            test: true
+          - name: windows-arm64
+            os: windows-11-arm
+            targets: aarch64-pc-windows-msvc
+            names: windows-arm64
+          - name: linux-x64
+            os: ubuntu-24.04
+            targets: x86_64-unknown-linux-gnu
+            names: linux-x64
+            test: true
+            fmt: true
+          - name: linux-arm64
+            os: ubuntu-24.04-arm
+            targets: aarch64-unknown-linux-gnu
+            names: linux-arm64
     runs-on: ${{ matrix.os }}
     defaults:
       run:
         shell: bash
     env:
+      TARGETS: ${{ matrix.targets }}
+      NAMES: ${{ matrix.names }}
       TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
-      SIGN: ${{ contains(matrix.target, 'apple-darwin') && vars.APPLE_TEAM_ID != '' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') }}
+      SIGN: ${{ contains(matrix.targets, 'apple-darwin') && vars.APPLE_TEAM_ID != '' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') }}
     steps:
       - uses: actions/checkout@v7
       - name: Install Linux libraries
@@ -108,7 +114,7 @@ jobs:
           # appimagetool (scripts/package.sh) needs file.
           scripts/ci-apt.sh libxkbcommon-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev file
       - name: Install rustup and clang (Windows on Arm)
-        if: matrix.target == 'aarch64-pc-windows-msvc'
+        if: matrix.targets == 'aarch64-pc-windows-msvc'
         run: |
           if ! command -v rustup >/dev/null; then
             curl -sSfL -o "$RUNNER_TEMP/rustup-init.exe" https://static.rust-lang.org/rustup/dist/aarch64-pc-windows-msvc/rustup-init.exe
@@ -121,12 +127,23 @@ jobs:
             echo "C:/Program Files/LLVM/bin" >> "$GITHUB_PATH"
           fi
       - name: Install Rust
-        env:
-          TARGET: ${{ matrix.target }}
-        run: rustup toolchain install stable --profile minimal --target "$TARGET" && rustup default stable
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy
+          rustup default stable
+          for target in $TARGETS; do rustup target add "$target"; done
       - uses: Swatinem/rust-cache@v2
         with:
-          key: ${{ matrix.target }}
+          key: ${{ matrix.name }}
+      # The same on each system: one job is enough.
+      - name: Check the format
+        if: matrix.fmt
+        run: cargo fmt --all --check
+      - name: Lint
+        if: matrix.test
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Test
+        if: matrix.test
+        run: cargo test --workspace --locked
       # A keychain of its own, for this run only.
       - name: Import the Developer ID certificate
         if: env.SIGN == 'true'
@@ -160,9 +177,6 @@ jobs:
           echo "MACOS_KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
           echo "MACOS_SIGN_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
       - name: Package
-        env:
-          TARGET: ${{ matrix.target }}
-          NAME: ${{ matrix.name }}
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             version="${GITHUB_REF_NAME#v}"
@@ -170,12 +184,15 @@ jobs:
             base=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
             version="$base-dev.${GITHUB_SHA::7}"
           fi
-          scripts/package.sh "$TARGET" "$NAME" "$version"
+          read -r -a targets <<< "$TARGETS"
+          read -r -a names <<< "$NAMES"
+          for i in "${!targets[@]}"; do
+            scripts/package.sh "${targets[$i]}" "${names[$i]}" "$version"
+          done
       - name: Check the signature
         if: env.SIGN == 'true'
-        env:
-          NAME: ${{ matrix.name }}
         run: |
+          for NAME in $NAMES; do
           APP="target/package.noindex/$NAME/DriveCraft.app"
           for binary in "$APP/Contents/MacOS/"*; do
             echo "== $binary"
@@ -188,14 +205,23 @@ jobs:
             echo "$details" | grep -q "^Timestamp=" \
               || { echo "::error::$binary has no secure timestamp"; exit 1; }
           done
+          done
+      # Both apps at the same time: Apple takes minutes for each.
       - name: Notarize
         if: env.SIGN == 'true'
         env:
-          NAME: ${{ matrix.name }}
           NOTARY_KEY_P8_BASE64: ${{ secrets.NOTARY_KEY_P8_BASE64 }}
           NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
           NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
-        run: scripts/notarize.sh "target/package.noindex/$NAME/DriveCraft.app" dist/DriveCraft-*-"$NAME".zip
+        run: |
+          pids=()
+          for NAME in $NAMES; do
+            scripts/notarize.sh "target/package.noindex/$NAME/DriveCraft.app" dist/DriveCraft-*-"$NAME".zip &
+            pids+=($!)
+          done
+          status=0
+          for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+          exit $status
       - uses: actions/upload-artifact@v7
         with:
           name: drivecraft-${{ matrix.name }}
@@ -348,7 +374,7 @@ jobs:
   release:
     name: Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [lint, build, windows-installer, aur-check, tray-test]
+    needs: [build, windows-installer, aur-check, tray-test]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
