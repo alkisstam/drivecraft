@@ -14,8 +14,9 @@ use std::path::Path;
 
 /// The base name of the bisync files of one account, as rclone makes it
 /// (`bilib.SessionName`): the canonical local path, "..", and the canonical
-/// remote. Example: `Users_me_DriveCraft_OneDrive..onedrive_`.
-pub fn session_name(local_dir: &Path, remote: &str) -> String {
+/// remote (`Account::remote_fs`, for example "onedrive:" or
+/// "s3:bucket/folder"). Example: `Users_me_DriveCraft_OneDrive..onedrive_`.
+pub fn session_name(local_dir: &Path, remote_fs: &str) -> String {
     let local = local_dir.to_string_lossy();
     // rclone gives a Windows network folder \\server\share as \\?\UNC\server\share.
     let local = match local.strip_prefix(r"\\?\") {
@@ -28,7 +29,7 @@ pub fn session_name(local_dir: &Path, remote: &str) -> String {
     format!(
         "{}..{}",
         without_braces(canonical(&local)),
-        without_braces(canonical(&format!("{remote}:")))
+        without_braces(canonical(remote_fs))
     )
 }
 
@@ -56,6 +57,18 @@ fn canonical(path: &str) -> String {
             }
         })
         .collect()
+}
+
+/// True when a bisync of `session` stopped with a critical error and left no
+/// usable file lists. Then rclone renamed the lists to `*.lst-err` (rclone
+/// v1.76 `cmd/bisync/operations.go`), and the next bisync stops with "must
+/// run --resync". With backups (`*.lst-old`), `recover` uses them instead.
+/// The files stay on disk, so this is also true after a restart.
+pub fn aborted(dir: &Path, session: &str) -> bool {
+    let file = |side: &str, ext: &str| dir.join(format!("{session}.{side}.{ext}"));
+    let err = file("path1", "lst-err").exists() || file("path2", "lst-err").exists();
+    let usable = |side: &str| file(side, "lst").exists() || file(side, "lst-old").exists();
+    err && !(usable("path1") && usable("path2"))
 }
 
 /// True if `file` is a file of the session `session`.
@@ -122,50 +135,83 @@ mod tests {
     use super::*;
 
     #[test]
+    fn aborted_lists_are_found() {
+        let dir = std::env::temp_dir().join(format!("dc-aborted-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let touch = |name: &str| fs::write(dir.join(format!("s.{name}")), "").unwrap();
+        let clear = || {
+            for e in fs::read_dir(&dir).unwrap() {
+                fs::remove_file(e.unwrap().path()).unwrap();
+            }
+        };
+        // Normal lists.
+        touch("path1.lst");
+        touch("path2.lst");
+        assert!(!aborted(&dir, "s"));
+        // A critical error after the first sync: no backups.
+        clear();
+        touch("path1.lst-err");
+        touch("path2.lst-err");
+        assert!(aborted(&dir, "s"));
+        assert!(!aborted(&dir, "other"));
+        // With backups, `recover` uses them.
+        touch("path1.lst-old");
+        touch("path2.lst-old");
+        assert!(!aborted(&dir, "s"));
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
     fn the_session_name_is_the_one_of_rclone() {
         // Names from the bisync folder of rclone v1.76.0.
         assert_eq!(
-            session_name(Path::new("/Users/fab/DriveCraft/OneDrive"), "onedrive"),
+            session_name(Path::new("/Users/fab/DriveCraft/OneDrive"), "onedrive:"),
             "Users_fab_DriveCraft_OneDrive..onedrive_"
         );
         assert_eq!(
             session_name(
                 Path::new("/Users/fab/DriveCraft/iCloud Drive"),
-                "iclouddrive"
+                "iclouddrive:"
             ),
             "Users_fab_DriveCraft_iCloud_Drive..iclouddrive_"
         );
         // rclone gives the local root of Windows as \\?\C:\..., and removes
         // the prefix.
         assert_eq!(
-            session_name(Path::new(r"C:\Users\me\DriveCraft\OneDrive"), "onedrive-2"),
+            session_name(Path::new(r"C:\Users\me\DriveCraft\OneDrive"), "onedrive-2:"),
             "C__Users_me_DriveCraft_OneDrive..onedrive-2_"
         );
         assert_eq!(
             session_name(
                 Path::new(r"\\?\C:\Users\me\DriveCraft\OneDrive"),
-                "onedrive-2"
+                "onedrive-2:"
             ),
             "C__Users_me_DriveCraft_OneDrive..onedrive-2_"
         );
         // rclone gives a network folder as \\?\UNC\nas\home\..., and removes
         // only \\?\.
         assert_eq!(
-            session_name(Path::new(r"\\nas\home\DriveCraft\OneDrive"), "onedrive"),
+            session_name(Path::new(r"\\nas\home\DriveCraft\OneDrive"), "onedrive:"),
             "UNC_nas_home_DriveCraft_OneDrive..onedrive_"
         );
         // Names from the bundled rclone v1.76.0: it removes the first {...}.
         assert_eq!(
-            session_name(Path::new("/Users/me/DriveCraft/a{x}b}c"), "mega"),
+            session_name(Path::new("/Users/me/DriveCraft/a{x}b}c"), "mega:"),
             "Users_me_DriveCraft_ab}c..mega_"
         );
         assert_eq!(
-            session_name(Path::new("/Users/me/DriveCraft/two{1}m{2}n"), "mega"),
+            session_name(Path::new("/Users/me/DriveCraft/two{1}m{2}n"), "mega:"),
             "Users_me_DriveCraft_twom{2}n..mega_"
         );
         assert_eq!(
-            session_name(Path::new("/Users/me/DriveCraft/a}b{c}d"), "mega"),
+            session_name(Path::new("/Users/me/DriveCraft/a}b{c}d"), "mega:"),
             "Users_me_DriveCraft_a}b{c}d..mega_"
+        );
+        // An S3 account syncs a bucket or a folder in it (rclone v1.76.0).
+        assert_eq!(
+            session_name(Path::new("/Users/me/DriveCraft/S3"), "s3:dc-bucket/sub"),
+            "Users_me_DriveCraft_S3..s3_dc-bucket_sub"
         );
     }
 
