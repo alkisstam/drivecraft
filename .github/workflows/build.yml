@@ -135,9 +135,11 @@ jobs:
           rustup toolchain install stable --profile minimal --component rustfmt,clippy
           rustup default stable
           for target in $TARGETS; do rustup target add "$target"; done
+      # The runner image is in the key: a cache from another Ubuntu release
+      # gave "can't find crate" errors.
       - uses: Swatinem/rust-cache@v2
         with:
-          key: ${{ matrix.name }}
+          key: ${{ matrix.name }}-${{ matrix.os }}
       # The same on each system: one job is enough.
       - name: Check the format
         if: matrix.fmt
