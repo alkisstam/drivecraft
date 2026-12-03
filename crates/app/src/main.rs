@@ -6,6 +6,8 @@
 
 mod art;
 mod autostart;
+#[cfg(target_os = "linux")]
+mod bundled;
 mod gpu;
 mod icons;
 mod instance;
@@ -28,6 +30,9 @@ use eframe::egui::{self, ViewportCommand};
 use crate::tray::{Tray, TrayAction, TrayState};
 
 fn main() -> eframe::Result {
+    // Before winit loads libxkbcommon.
+    #[cfg(target_os = "linux")]
+    bundled::load();
     let dir = Settings::dir();
     let (guard, show_request) = match instance::start(&dir) {
         Ok(instance::Start::First(guard, request)) => (Some(guard), Some(request)),
