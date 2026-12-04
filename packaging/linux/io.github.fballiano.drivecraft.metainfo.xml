@@ -83,6 +83,14 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.18.0" date="2026-12-04">
+      <description>
+        <ul>
+          <li>New: pixeldrain. DriveCraft syncs the filesystem of pixeldrain, which needs the Prepaid plan or a Pro subscription. You sign in with an API key that you make on the website of pixeldrain. Nobody has tested pixeldrain with a real account yet: tell us if something does not work.</li>
+          <li>Sign in again with keys (S3 and pixeldrain): if the new keys do not work, DriveCraft always puts the old keys back.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.17.0" date="2026-12-03">
       <description>
         <ul>
