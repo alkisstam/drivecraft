@@ -20,7 +20,7 @@ use serde_json::{Value, json};
 use crate::i18n::{later, t, tf, tn, tnf};
 use crate::listings::{move_old_listings, remove_listings, session_name};
 use crate::nextcloud::Login;
-use crate::providers::{SignIn, provider_label, provider_of_remote};
+use crate::providers::{Provider, SignIn, provider_label, provider_of_remote};
 use crate::rclone::{
     Rclone, command as rclone_command, config_section, default_config_file, find_binary,
     make_private, write_private,
@@ -132,6 +132,13 @@ pub enum Command {
         bucket: String,
         key_id: String,
         secret: String,
+    },
+    /// Signs in with an API key (`SignIn::ApiKey`, pixeldrain). `account`
+    /// is None for a new account, else the account that signs in again.
+    SignInWithApiKey {
+        provider: String,
+        account: Option<String>,
+        key: String,
     },
     /// The answer to `SignInStep::Question`, for example the code.
     SignInAnswer(String),
@@ -477,9 +484,11 @@ struct SignInRun {
     /// (`Account::remote_path`): the bucket of S3, or the folder on an SFTP
     /// server. Else empty.
     remote_path: String,
-    /// The keys of an S3 account that signs in again, before the sign-in.
-    /// If the new keys cannot read the bucket, the old keys come back.
+    /// The keys of an S3 or pixeldrain account that signs in again, before
+    /// the sign-in. If the new keys do not work, the old keys come back.
     old_keys: Vec<(&'static str, String)>,
+    /// The user of a pixeldrain key (`Account::remote_user`). Else empty.
+    remote_user: String,
 }
 
 impl SignInRun {
@@ -660,6 +669,11 @@ impl Engine {
                 key_id,
                 secret,
             ),
+            Command::SignInWithApiKey {
+                provider,
+                account,
+                key,
+            } => self.sign_in_with_api_key(provider, account, key),
             Command::SignInAnswer(answer) => self.answer_sign_in(answer),
             Command::SignInChoice(drive) => self.choose_drive(drive),
             Command::CancelSignIn => self.cancel_sign_in(),
@@ -824,6 +838,7 @@ impl Engine {
             drives: Vec::new(),
             remote_path: String::new(),
             old_keys: Vec::new(),
+            remote_user: String::new(),
         };
         if matches!(p.sign_in, SignIn::LoginFlow) {
             // The value of the field is the server address.
@@ -959,6 +974,7 @@ impl Engine {
             drives: Vec::new(),
             remote_path: String::new(),
             old_keys: Vec::new(),
+            remote_user: String::new(),
         };
         if matches!(p.sign_in, SignIn::LoginFlow) {
             // The same server and the same user as before.
@@ -1205,6 +1221,7 @@ impl Engine {
             drives: Vec::new(),
             remote_path: String::new(),
             old_keys: Vec::new(),
+            remote_user: String::new(),
         };
         if again && !session_keys.is_empty() {
             // Without the old session, rclone signs in with the password.
@@ -1381,6 +1398,7 @@ impl Engine {
             drives: Vec::new(),
             remote_path: remote_path.clone(),
             old_keys: Vec::new(),
+            remote_user: String::new(),
         };
         self.emit.send(Event::SignIn(SignInStep::Working {
             account: run.account(),
@@ -1580,22 +1598,7 @@ impl Engine {
             );
             return;
         }
-        if account
-            .as_deref()
-            .is_some_and(|id| self.settings.account(id).is_none())
-        {
-            return;
-        }
-        // A sync that runs uses the old sign-in. Its error would stop the
-        // account again after a new sign-in that works.
-        if account
-            .as_deref()
-            .is_some_and(|id| self.sync.as_ref().is_some_and(|s| s.account == id))
-        {
-            self.error(
-                account.as_deref(),
-                t("Wait until the sync is complete, then sign in again.").into(),
-            );
+        if !self.may_sign_in_with_keys(account.as_deref()) {
             return;
         }
         let key_id = key_id.trim();
@@ -1637,23 +1640,148 @@ impl Engine {
             }
             remote_path = bucket;
         }
+        parameters.insert("access_key_id".into(), json!(key_id));
+        parameters.insert("secret_access_key".into(), json!(secret.trim()));
+        self.start_key_sign_in(
+            p,
+            account,
+            parameters,
+            [remote_path, String::new()],
+            &["access_key_id", "secret_access_key"],
+        );
+    }
+
+    /// Signs in with an API key (`SignIn::ApiKey`, pixeldrain). The key goes
+    /// to rclone through its API, never on a command line.
+    /// `sign_in_complete` then lists the root with it.
+    fn sign_in_with_api_key(&mut self, provider: String, account: Option<String>, key: String) {
+        let Some(p) =
+            crate::providers::provider(&provider).filter(|p| p.available || account.is_some())
+        else {
+            self.error(
+                None,
+                tf(
+                    "DriveCraft does not support \"{provider}\".",
+                    &[("provider", &provider)],
+                ),
+            );
+            return;
+        };
+        let SignIn::ApiKey { key: option, .. } = p.sign_in else {
+            self.error(
+                None,
+                tf(
+                    "{provider} does not use an API key.",
+                    &[("provider", p.label)],
+                ),
+            );
+            return;
+        };
+        if !self.may_sign_in_with_keys(account.as_deref()) {
+            return;
+        }
+        let key = key.trim();
+        if !crate::pixeldrain::api_key(key) {
+            self.error(account.as_deref(), t("Type the API key.").into());
+            return;
+        }
+        if self.sign_in_runs() {
+            return;
+        }
+        // Ask pixeldrain first: a key that does not work never goes to the
+        // rclone file, and a sign-in again must give the same user.
+        self.emit.send(Event::SignIn(SignInStep::Working {
+            account: account.clone(),
+        }));
+        let user = crate::pixeldrain::user(key);
+        self.emit.send(Event::SignIn(SignInStep::Idle));
+        let user = match user {
+            Ok(user) => user,
+            Err(e) => {
+                let e = format!("{e:#}");
+                let text = match account {
+                    Some(_) => tf("Cannot sign in again: {error}", &[("error", &e)]),
+                    None => tf("Cannot connect the account: {error}", &[("error", &e)]),
+                };
+                self.error(account.as_deref(), text);
+                return;
+            }
+        };
+        let old_user = account
+            .as_deref()
+            .and_then(|id| self.settings.account(id))
+            .map(|a| a.remote_user.clone())
+            .unwrap_or_default();
+        if !old_user.is_empty() && old_user != user {
+            self.error(
+                account.as_deref(),
+                tf(
+                    "This API key is of the pixeldrain user \"{user}\", not of \"{old}\". \
+                     Sign in again with a key of \"{old}\". To sync the files of \"{user}\", \
+                     add a new account.",
+                    &[("user", &user), ("old", &old_user)],
+                ),
+            );
+            return;
+        }
+        let mut parameters = serde_json::Map::new();
+        if account.is_none() {
+            for (k, v) in p.options {
+                parameters.insert(k.to_string(), json!(v));
+            }
+        }
+        parameters.insert(option.into(), json!(key));
+        self.start_key_sign_in(p, account, parameters, [String::new(), user], &[option]);
+    }
+
+    /// False when a sign-in with keys cannot start for `account` (None for a
+    /// new account): the account does not exist, or it syncs now.
+    fn may_sign_in_with_keys(&mut self, account: Option<&str>) -> bool {
+        if account.is_some_and(|id| self.settings.account(id).is_none()) {
+            return false;
+        }
+        // A sync that runs uses the old sign-in. Its error would stop the
+        // account again after a new sign-in that works.
+        if account.is_some_and(|id| self.sync.as_ref().is_some_and(|s| s.account == id)) {
+            self.error(
+                account,
+                t("Wait until the sync is complete, then sign in again.").into(),
+            );
+            return false;
+        }
+        true
+    }
+
+    /// Sends the keys of a sign-in with keys (`SignIn::Keys`, `SignIn::ApiKey`)
+    /// to rclone, with the `Account::remote_path` and the
+    /// `Account::remote_user` of a new account. `key_names` are the rclone
+    /// options of the keys: an account that signs in again gets the old
+    /// values back if the new keys do not work (`restore_keys`).
+    fn start_key_sign_in(
+        &mut self,
+        p: &Provider,
+        account: Option<String>,
+        parameters: serde_json::Map<String, Value>,
+        [remote_path, remote_user]: [String; 2],
+        key_names: &[&'static str],
+    ) {
         if self.sign_in_runs() {
             return;
         }
         let again = account.is_some();
         let id = match account {
             Some(id) => id,
-            None => self.unused_remote(&provider),
+            None => self.unused_remote(p.id),
         };
         // The keys before a sign-in again: they come back if the new keys
-        // cannot read the bucket (`restore_keys`).
+        // cannot read the remote (`restore_keys`).
         let mut old_keys = Vec::new();
         if again {
             match self.rc.call("config/get", json!({ "name": id })) {
                 Ok(remote) => {
-                    old_keys = ["access_key_id", "secret_access_key"]
-                        .into_iter()
-                        .filter_map(|k| remote[k].as_str().map(|v| (k, v.to_string())))
+                    old_keys = key_names
+                        .iter()
+                        .filter_map(|&k| remote[k].as_str().map(|v| (k, v.to_string())))
                         .collect();
                 }
                 Err(e) => {
@@ -1668,11 +1796,9 @@ impl Engine {
                 }
             }
         }
-        parameters.insert("access_key_id".into(), json!(key_id));
-        parameters.insert("secret_access_key".into(), json!(secret.trim()));
         let run = SignInRun {
             id: id.clone(),
-            provider: provider.clone(),
+            provider: p.id.to_string(),
             again,
             forget: Vec::new(),
             restart: false,
@@ -1683,6 +1809,7 @@ impl Engine {
             drives: Vec::new(),
             remote_path,
             old_keys,
+            remote_user,
         };
         self.emit.send(Event::SignIn(SignInStep::Working {
             account: run.account(),
@@ -1703,11 +1830,12 @@ impl Engine {
         self.config_answer(out);
     }
 
-    /// Lists the bucket (or the folder in it) of an S3 sign-in, so that a
-    /// wrong key, a wrong region, or a missing bucket stops the sign-in with
-    /// a clear reason. A folder that does not exist yet is accepted: S3 has
-    /// no real folders, and the first upload makes it.
-    fn check_bucket(&mut self, run: &SignInRun) -> Result<(), String> {
+    /// Lists the remote of a sign-in with keys, so that a wrong key stops the
+    /// sign-in with a clear reason. S3: the bucket (or the folder in it), so
+    /// that a wrong region or a missing bucket stops it too. A folder that
+    /// does not exist yet is accepted: S3 has no real folders, and the first
+    /// upload makes it. pixeldrain: the root of the filesystem.
+    fn check_keys(&mut self, run: &SignInRun) -> Result<(), String> {
         let remote_path = if run.again {
             self.settings
                 .account(&run.id)
@@ -1729,16 +1857,20 @@ impl Engine {
         );
         // The cached remote keeps these limits: the syncs need the normal ones.
         let _ = self.rc.call("fscache/clear", json!({}));
+        let explain = match crate::providers::provider(&run.provider).map(|p| &p.sign_in) {
+            Some(SignIn::ApiKey { .. }) => crate::pixeldrain::explain,
+            _ => crate::s3::explain,
+        };
         result.map(|_| ()).map_err(|e| {
             let e = format!("{e:#}");
-            match crate::s3::explain(&e) {
+            match explain(&e) {
                 Some(reason) => t(reason).to_string(),
                 None => e,
             }
         })
     }
 
-    /// Writes back the keys of an S3 account that signed in again with keys
+    /// Writes back the keys of an account that signed in again with keys
     /// that do not work (`SignInRun::old_keys`).
     fn restore_keys(&mut self, run: &SignInRun) {
         if run.old_keys.is_empty() {
@@ -1844,6 +1976,7 @@ impl Engine {
         };
         self.emit.send(Event::SignIn(SignInStep::Idle));
         if run.again {
+            self.restore_keys(&run);
             self.forget_password(&run);
             self.error(
                 Some(&run.id),
@@ -1889,11 +2022,11 @@ impl Engine {
             return;
         };
         // S3: the keys must read the bucket. DriveCraft never makes one.
+        // pixeldrain: the API key must read the filesystem.
         if crate::providers::provider(&run.provider)
-            .is_some_and(|p| matches!(p.sign_in, SignIn::Keys))
-            && let Err(e) = self.check_bucket(&run)
+            .is_some_and(|p| matches!(p.sign_in, SignIn::Keys | SignIn::ApiKey { .. }))
+            && let Err(e) = self.check_keys(&run)
         {
-            self.restore_keys(&run);
             self.signing_in = Some(run);
             return self.sign_in_failed(e);
         }
@@ -2075,6 +2208,12 @@ impl Engine {
                 );
                 return;
             }
+            if !run.remote_user.is_empty()
+                && let Some(a) = self.settings.account_mut(&run.id)
+            {
+                a.remote_user = run.remote_user.clone();
+                self.save();
+            }
             self.forget_password(&run);
             return;
         }
@@ -2104,6 +2243,7 @@ impl Engine {
         }
         let _ = self.rc.call("fscache/clear", json!({}));
         if let Err(e) = self.list_dir(&run.id, "") {
+            self.restore_keys(&run);
             self.forget_password(&run);
             self.error(
                 Some(&run.id),
@@ -2119,6 +2259,9 @@ impl Engine {
             return;
         };
         a.needs_sign_in = false;
+        if !run.remote_user.is_empty() {
+            a.remote_user = run.remote_user.clone();
+        }
         let name = a.name.clone();
         self.save();
         self.log(
@@ -2191,8 +2334,8 @@ impl Engine {
             else {
                 continue;
             };
-            // The S3 keys of a new account that never connected.
-            if matches!(p.sign_in, SignIn::Keys) {
+            // The S3 or pixeldrain keys of a new account that never connected.
+            if matches!(p.sign_in, SignIn::Keys | SignIn::ApiKey { .. }) {
                 if self.settings.account(name).is_none()
                     && let Err(e) = self.rc.call("config/delete", json!({ "name": name }))
                 {
@@ -2264,6 +2407,11 @@ impl Engine {
             Some(SignIn::SshKey { .. }) => tf(
                 "The server of \"{name}\" does not accept the key of this computer. Sign in \
                  again to continue the sync.",
+                &[("name", &name)],
+            ),
+            Some(SignIn::ApiKey { .. }) => tf(
+                "The API key of \"{name}\" does not work. Sign in again with a new key to \
+                 continue the sync.",
                 &[("name", &name)],
             ),
             _ => tf(
