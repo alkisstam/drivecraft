@@ -129,6 +129,7 @@
 	DriveCraft signs in with a key	DriveCraft входить за допомогою ключа
 	The address of your SFTP server, for example sftp.example.com. Add the port if it is not 22, for example sftp.example.com:2222.	Адреса вашого сервера SFTP, наприклад sftp.example.com. Додайте порт, якщо він не 22, наприклад sftp.example.com:2222.
 	The key of the server {server} is {fingerprint}. DriveCraft refuses a different key later.	Ключ сервера {server}: {fingerprint}. Надалі DriveCraft відхиляє інший ключ.
+	The server {server} does not give the correct hashes of its files. DriveCraft compares only sizes and modification times.	Сервер {server} не дає правильних хешів своїх файлів. DriveCraft порівнює лише розміри та час зміни.
 	The server must accept a sign-in with a password and with an SSH key.	Сервер має приймати вхід за паролем і за ключем SSH.
 	User name	Ім’я користувача
 	cannot make an SSH key	не вдалося створити ключ SSH

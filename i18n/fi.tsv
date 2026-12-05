@@ -129,6 +129,7 @@
 	DriveCraft signs in with a key	DriveCraft kirjautuu avaimella
 	The address of your SFTP server, for example sftp.example.com. Add the port if it is not 22, for example sftp.example.com:2222.	SFTP-palvelimesi osoite, esimerkiksi sftp.example.com. Lisää portti, jos se ei ole 22, esimerkiksi sftp.example.com:2222.
 	The key of the server {server} is {fingerprint}. DriveCraft refuses a different key later.	Palvelimen {server} avain on {fingerprint}. Myöhemmin DriveCraft hylkää eri avaimen.
+	The server {server} does not give the correct hashes of its files. DriveCraft compares only sizes and modification times.	Palvelin {server} ei anna tiedostojensa oikeita tiivisteitä. DriveCraft vertaa vain kokoja ja muokkausaikoja.
 	The server must accept a sign-in with a password and with an SSH key.	Palvelimen täytyy sallia kirjautuminen salasanalla ja SSH-avaimella.
 	User name	Käyttäjätunnus
 	cannot make an SSH key	SSH-avainta ei voi luoda

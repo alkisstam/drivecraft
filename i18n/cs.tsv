@@ -129,6 +129,7 @@
 	DriveCraft signs in with a key	DriveCraft se přihlašuje klíčem
 	The address of your SFTP server, for example sftp.example.com. Add the port if it is not 22, for example sftp.example.com:2222.	Adresa vašeho serveru SFTP, například sftp.example.com. Pokud port není 22, přidejte ho, například sftp.example.com:2222.
 	The key of the server {server} is {fingerprint}. DriveCraft refuses a different key later.	Klíč serveru {server} je {fingerprint}. DriveCraft později odmítne jiný klíč.
+	The server {server} does not give the correct hashes of its files. DriveCraft compares only sizes and modification times.	Server {server} nedává správné hashe svých souborů. DriveCraft porovnává jen velikosti a časy změn.
 	The server must accept a sign-in with a password and with an SSH key.	Server musí přijímat přihlášení heslem a klíčem SSH.
 	User name	Uživatelské jméno
 	cannot make an SSH key	nelze vytvořit klíč SSH

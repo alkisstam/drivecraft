@@ -1515,9 +1515,27 @@ impl Engine {
                 ),
             );
         }
+        let tmp = crate::sftp::TempDir::new(&Settings::dir(), id)?;
+        // Before the first upload (`authorized_keys`). A Storage Box has no
+        // hash check already. An account that signs in again keeps its
+        // settings.
+        if !again
+            && remote["disable_hashcheck"].as_str() != Some("true")
+            && crate::sftp::hash_check_fails(&self.rc, id, tmp.path())?
+        {
+            self.set_options(id, &[("disable_hashcheck", "true".to_string())])?;
+            let _ = self.rc.call("fscache/clear", json!({}));
+            self.log(
+                None,
+                tf(
+                    "The server {server} does not give the correct hashes of its files. \
+                     DriveCraft compares only sizes and modification times.",
+                    &[("server", &host)],
+                ),
+            );
+        }
         let key_file = crate::sftp::key_file(&Settings::dir(), id);
         let public = crate::sftp::device_key(&key_file)?;
-        let tmp = crate::sftp::TempDir::new(&Settings::dir(), id)?;
         let added = crate::sftp::install_key(&self.rc, id, &public, tmp.path())?;
         if added {
             self.log(

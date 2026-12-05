@@ -129,6 +129,7 @@
 	DriveCraft signs in with a key	DriveCraft loggar in med en nyckel
 	The address of your SFTP server, for example sftp.example.com. Add the port if it is not 22, for example sftp.example.com:2222.	Adressen till din SFTP-server, till exempel sftp.example.com. Lägg till porten om den inte är 22, till exempel sftp.example.com:2222.
 	The key of the server {server} is {fingerprint}. DriveCraft refuses a different key later.	Nyckeln för servern {server} är {fingerprint}. DriveCraft avvisar senare en annan nyckel.
+	The server {server} does not give the correct hashes of its files. DriveCraft compares only sizes and modification times.	Servern {server} ger inte korrekta hashar för sina filer. DriveCraft jämför bara storlekar och ändringstider.
 	The server must accept a sign-in with a password and with an SSH key.	Servern måste tillåta inloggning med lösenord och med SSH-nyckel.
 	User name	Användarnamn
 	cannot make an SSH key	det går inte att skapa en SSH-nyckel

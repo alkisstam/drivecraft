@@ -129,6 +129,7 @@
 	DriveCraft signs in with a key	DriveCraft bir anahtarla oturum açar
 	The address of your SFTP server, for example sftp.example.com. Add the port if it is not 22, for example sftp.example.com:2222.	SFTP sunucunuzun adresi, örneğin sftp.example.com. Bağlantı noktası 22 değilse ekleyin, örneğin sftp.example.com:2222.
 	The key of the server {server} is {fingerprint}. DriveCraft refuses a different key later.	{server} sunucusunun anahtarı {fingerprint}. DriveCraft daha sonra farklı bir anahtarı reddeder.
+	The server {server} does not give the correct hashes of its files. DriveCraft compares only sizes and modification times.	{server} sunucusu dosyalarının doğru özetlerini vermiyor. DriveCraft yalnızca boyutları ve değiştirme zamanlarını karşılaştırır.
 	The server must accept a sign-in with a password and with an SSH key.	Sunucu, parola ve SSH anahtarı ile oturum açmayı kabul etmelidir.
 	User name	Kullanıcı adı
 	cannot make an SSH key	SSH anahtarı oluşturulamıyor

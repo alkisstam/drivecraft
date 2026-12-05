@@ -129,6 +129,7 @@
 	DriveCraft signs in with a key	DriveCraft đăng nhập bằng khóa
 	The address of your SFTP server, for example sftp.example.com. Add the port if it is not 22, for example sftp.example.com:2222.	Địa chỉ máy chủ SFTP của bạn, ví dụ sftp.example.com. Thêm cổng nếu cổng không phải 22, ví dụ sftp.example.com:2222.
 	The key of the server {server} is {fingerprint}. DriveCraft refuses a different key later.	Khóa của máy chủ {server} là {fingerprint}. Sau này DriveCraft từ chối khóa khác.
+	The server {server} does not give the correct hashes of its files. DriveCraft compares only sizes and modification times.	Máy chủ {server} không cung cấp mã băm đúng của các tệp. DriveCraft chỉ so sánh kích thước và thời gian sửa đổi.
 	The server must accept a sign-in with a password and with an SSH key.	Máy chủ phải chấp nhận đăng nhập bằng mật khẩu và bằng khóa SSH.
 	User name	Tên người dùng
 	cannot make an SSH key	không thể tạo khóa SSH

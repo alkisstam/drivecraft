@@ -525,8 +525,9 @@ A Hetzner Storage Box is an SFTP server. Type its address (for example `u123456.
 - DriveCraft syncs one folder on the server, never your whole home folder. Type a folder in your home folder (for example `Documents/Work`; the default is `DriveCraft`), or a full path that starts with `/`. If the folder does not exist, DriveCraft makes it at the sign-in. You cannot change the folder later: sign out and add the account again. The `.ssh` folder and the snapshot folder `.zfs` of a Storage Box never sync.
 - rclone sets the modification times on the server, so the newer version wins, as for the other providers. The storage use shows only if the server allows the `df` command.
 - On a Storage Box, DriveCraft does not compare hashes after each upload (Hetzner reports checksum errors at its limit of 10 connections), and uses fewer connections.
+- A Synology NAS is an SFTP server too: turn on SFTP in DSM (**Control Panel > File Services > FTP > SFTP**). On some servers, for example a Synology NAS with an administrator account, the SSH shell shows other paths than SFTP. Then rclone cannot read the hashes of the files, and each upload fails. At the sign-in, DriveCraft uploads a test file, compares its hash, and deletes it. If the hash is not correct, DriveCraft does not compare hashes after each upload, and shows a message in Activity.
 
-**S3 storage:** storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner Object Storage, or MinIO.
+**S3 storage:** storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner Object Storage, Synology C2 Object Storage, or MinIO.
 
 - You type the server address (for example `s3.eu-central-1.amazonaws.com`), the region if your provider needs it, the bucket, and an access key (the access key ID and the secret access key). The account syncs the bucket, or a folder in it (`bucket/folder`).
 - The bucket must exist. DriveCraft does not make buckets. At the sign-in, DriveCraft reads the bucket, and tells you if the key, the bucket, or the region is not correct.

@@ -129,6 +129,7 @@
 	DriveCraft signs in with a key	DriveCraft loguje się kluczem
 	The address of your SFTP server, for example sftp.example.com. Add the port if it is not 22, for example sftp.example.com:2222.	Adres Twojego serwera SFTP, na przykład sftp.example.com. Dodaj port, jeśli jest inny niż 22, na przykład sftp.example.com:2222.
 	The key of the server {server} is {fingerprint}. DriveCraft refuses a different key later.	Klucz serwera {server} to {fingerprint}. Później DriveCraft odrzuci inny klucz.
+	The server {server} does not give the correct hashes of its files. DriveCraft compares only sizes and modification times.	Serwer {server} nie podaje poprawnych skrótów swoich plików. DriveCraft porównuje tylko rozmiary i czasy modyfikacji.
 	The server must accept a sign-in with a password and with an SSH key.	Serwer musi akceptować logowanie hasłem i kluczem SSH.
 	User name	Nazwa użytkownika
 	cannot make an SSH key	nie można utworzyć klucza SSH
