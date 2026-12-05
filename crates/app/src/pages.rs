@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use drivecraft_core::i18n::{self, t, tc, tf, tn, tnf};
 use drivecraft_core::{
-    Account, ChangeKind, Command, KeepState, Prefs, SignIn, SignInStep, Transfer,
+    Account, ChangeKind, Command, KeepState, Prefs, SignIn, SignInStep, Step, Transfer,
     available_providers, provider, provider_label,
 };
 use eframe::egui::{
@@ -1762,8 +1762,10 @@ fn add_account(app: &mut App, ui: &mut Ui) {
     );
     ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
         card(ui, |ui| {
-            card_title(ui, icons::CLOUD, t("Select your cloud"), None);
-            ui.add_space(12.0);
+            if shows_providers(app) {
+                card_title(ui, icons::CLOUD, t("Select your cloud"), None);
+                ui.add_space(12.0);
+            }
             sign_in(app, ui);
         });
         ui.add_space(14.0);
@@ -1771,11 +1773,40 @@ fn add_account(app: &mut App, ui: &mut Ui) {
     });
 }
 
+/// True when `sign_in` shows the provider buttons: no sign-in to a new
+/// account runs, and no form of a new account is open.
+fn shows_providers(app: &App) -> bool {
+    let sign_in_runs = !app.sign_in.is_idle() && app.sign_in.account().is_none();
+    let password = app
+        .password_form
+        .as_ref()
+        .is_some_and(|f| f.account.is_none());
+    let keys = app.keys_form.as_ref().is_some_and(|f| f.account.is_none());
+    !sign_in_runs && app.add_field.is_none() && !password && !keys
+}
+
 /// One sign-in button for each provider, in one row if they fit, or the
-/// progress of a sign-in.
+/// form of the provider that the user selected, or the progress of a
+/// sign-in. The form and the progress replace the buttons: with many
+/// providers, a form under the buttons was outside the window.
 fn sign_in(app: &mut App, ui: &mut Ui) {
     if !app.sign_in.is_idle() && app.sign_in.account().is_none() {
         sign_in_step(app, ui);
+        return;
+    }
+    if !shows_providers(app) {
+        // Each form shows only for a new account (`account` None).
+        provider_field(app, ui);
+        if app
+            .password_form
+            .as_ref()
+            .is_some_and(|f| f.account.is_none())
+        {
+            password_form(app, ui);
+        }
+        if app.keys_form.as_ref().is_some_and(|f| f.account.is_none()) {
+            keys_form(app, ui);
+        }
         return;
     }
     let gap = 10.0;
@@ -1798,7 +1829,10 @@ fn sign_in(app: &mut App, ui: &mut Ui) {
                 app.add_field = None;
                 app.password_form = None;
                 app.keys_form = None;
-                if matches!(p.sign_in, SignIn::Keys | SignIn::ApiKey { .. }) {
+                if matches!(
+                    p.sign_in,
+                    SignIn::Keys | SignIn::ApiKey { .. } | SignIn::OwnClient { .. }
+                ) {
                     app.keys_form = Some(KeysForm::new(p.id, None));
                 } else if matches!(p.sign_in, SignIn::Password { .. } | SignIn::SshKey { .. }) {
                     app.password_form = Some(PasswordForm {
@@ -1825,17 +1859,6 @@ fn sign_in(app: &mut App, ui: &mut Ui) {
             }
         });
         ui.add_space(gap - ui.spacing().item_spacing.y);
-    }
-    provider_field(app, ui);
-    if app
-        .password_form
-        .as_ref()
-        .is_some_and(|f| f.account.is_none())
-    {
-        password_form(app, ui);
-    }
-    if app.keys_form.as_ref().is_some_and(|f| f.account.is_none()) {
-        keys_form(app, ui);
     }
     add_error(app, ui);
 }
@@ -1875,7 +1898,7 @@ fn start_sign_in_again(app: &mut App, account: &Account) {
     app.password_form = None;
     app.keys_form = None;
     match provider(&account.provider).map(|p| &p.sign_in) {
-        Some(SignIn::Keys | SignIn::ApiKey { .. }) => {
+        Some(SignIn::Keys | SignIn::ApiKey { .. } | SignIn::OwnClient { .. }) => {
             app.keys_form = Some(KeysForm::new(&account.provider, Some(account.id.clone())));
         }
         Some(SignIn::Password { .. } | SignIn::SshKey { .. }) => {
@@ -2241,13 +2264,16 @@ fn keys_field(
 /// The server, the bucket, and the access key of S3 storage
 /// (`SignIn::Keys`). An account that signs in again changes only the keys:
 /// a different server or bucket would make bisync delete the local copies.
-/// A provider with `SignIn::ApiKey` gets `api_key_form`.
+/// A provider with `SignIn::ApiKey` gets `api_key_form`, and a provider
+/// with `SignIn::OwnClient` gets `client_form`.
 fn keys_form(app: &mut App, ui: &mut Ui) {
     let Some(form) = app.keys_form.as_ref() else {
         return;
     };
-    if let Some(SignIn::ApiKey { hint, page, .. }) = provider(&form.provider).map(|p| &p.sign_in) {
-        return api_key_form(app, ui, hint, page);
+    match provider(&form.provider).map(|p| &p.sign_in) {
+        Some(SignIn::ApiKey { hint, page, .. }) => return api_key_form(app, ui, hint, page),
+        Some(SignIn::OwnClient { hint, steps }) => return client_form(app, ui, hint, steps),
+        _ => {}
     }
     let label = provider_label(&form.provider).to_string();
     let again = form.account.is_some();
@@ -2407,6 +2433,131 @@ fn api_key_form(app: &mut App, ui: &mut Ui, hint: &str, page: &str) {
     }
 }
 
+/// The client ID and the client secret of the OAuth app of the user
+/// (`SignIn::OwnClient`, Google Drive), in `KeysForm::key_id` and
+/// `KeysForm::secret`. Then the sign-in continues in the browser. An account
+/// that signs in again keeps its app when both fields are empty. A new
+/// account shows the steps to make the app; a sign-in again shows them only
+/// when the user opens them.
+fn client_form(app: &mut App, ui: &mut Ui, hint: &str, steps: &[Step]) {
+    let Some(form) = app.keys_form.as_ref() else {
+        return;
+    };
+    let label = provider_label(&form.provider).to_string();
+    let again = form.account.is_some();
+    let tk = Tokens::of(ui);
+    let mut send = false;
+    let mut cancel = false;
+    form_frame(ui, |ui| {
+        let Some(form) = app.keys_form.as_mut() else {
+            return;
+        };
+        ui.label(
+            RichText::new(tf("Sign in to {provider}", &[("provider", &label)]))
+                .font(semibold(15.0))
+                .color(tk.text),
+        );
+        let hint = if again {
+            t(
+                "To use a different Google app, type its client ID and client secret. To keep \
+               your Google app, leave both fields empty.",
+            )
+        } else {
+            t(hint)
+        };
+        ui.add(egui::Label::new(RichText::new(hint).font(regular(13.0)).color(tk.text_dim)).wrap());
+        if again {
+            egui::CollapsingHeader::new(
+                RichText::new(t("How to make a Google app"))
+                    .font(medium(13.0))
+                    .color(tk.text),
+            )
+            .default_open(false)
+            .show(ui, |ui| outside_steps(ui, steps));
+        } else {
+            outside_steps(ui, steps);
+        }
+        form_note(
+            ui,
+            icons::LOCK,
+            t("DriveCraft keeps the client secret on this computer"),
+            t(
+                "rclone needs the client ID and the client secret each time it renews the \
+                 sign-in. They stay in the rclone file of DriveCraft, and only your user account \
+                 can read it. DriveCraft has no server, so nothing goes to DriveCraft.",
+            ),
+        );
+        ui.add_space(2.0);
+        let id_ok = drivecraft_core::google::client_id(&form.key_id);
+        let secret_ok = drivecraft_core::google::client_secret(&form.secret);
+        let empty = form.key_id.trim().is_empty() && form.secret.trim().is_empty();
+        let mut enter = keys_field(
+            ui,
+            t("Client ID"),
+            &mut form.key_id,
+            "123456789012-abc.apps.googleusercontent.com",
+            false,
+            id_ok,
+        );
+        enter |= keys_field(ui, t("Client secret"), &mut form.secret, "", true, true);
+        let ready = (id_ok && secret_ok) || (again && empty);
+        ui.add_space(2.0);
+        ui.horizontal(|ui| {
+            send = primary(ui, ready, t("Sign in")).clicked() || (enter && ready);
+            cancel = secondary(ui, true, t("Cancel")).clicked();
+        });
+    });
+    if send && let Some(form) = app.keys_form.take() {
+        if form.account.is_none() {
+            start_adding(app);
+        }
+        app.engine.send(Command::SignInWithClient {
+            provider: form.provider,
+            account: form.account,
+            client_id: form.key_id,
+            client_secret: form.secret,
+        });
+    } else if cancel {
+        app.keys_form = None;
+    }
+}
+
+/// Numbered steps that the user does outside DriveCraft, each with a link
+/// to its page.
+fn outside_steps(ui: &mut Ui, steps: &[Step]) {
+    let tk = Tokens::of(ui);
+    ui.add_space(2.0);
+    for (n, step) in steps.iter().enumerate() {
+        ui.horizontal_top(|ui| {
+            ui.add_sized(
+                vec2(18.0, 18.0),
+                egui::Label::new(
+                    RichText::new(format!("{}.", n + 1))
+                        .font(medium(13.0))
+                        .color(tk.text),
+                ),
+            );
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing.y = 2.0;
+                ui.add(
+                    egui::Label::new(
+                        RichText::new(t(step.text))
+                            .font(regular(13.0))
+                            .color(tk.text),
+                    )
+                    .wrap(),
+                );
+                if let Some(page) = step.page
+                    && widgets::link(ui, t("Open the page")).clicked()
+                {
+                    crate::open_url(page);
+                }
+            });
+        });
+        ui.add_space(4.0);
+    }
+}
+
 /// A question of the provider during a sign-in, for example the code that
 /// Apple shows on the devices of the user.
 fn sign_in_question(app: &mut App, ui: &mut Ui, name: &str, help: &str, error: &str) {
@@ -2516,19 +2667,19 @@ fn provider_field(app: &mut App, ui: &mut Ui) {
             let Some((_, value)) = app.add_field.as_mut() else {
                 return;
             };
+            ui.label(
+                RichText::new(tf("Sign in to {provider}", &[("provider", &label)]))
+                    .font(semibold(15.0))
+                    .color(tk.text),
+            );
+            ui.add_space(6.0);
             let valid = field.accept(value);
             widgets::text_and_actions(
                 ui,
                 Align::Center,
                 |ui| widgets::setting_label(ui, t(field.label), t(field.hint)),
                 |ui, title| {
-                    if primary(
-                        ui,
-                        valid.is_some(),
-                        &tf("Sign in to {provider}", &[("provider", &label)]),
-                    )
-                    .clicked()
-                    {
+                    if primary(ui, valid.is_some(), t("Sign in")).clicked() {
                         send = valid.clone();
                     }
                     if secondary(ui, true, t("Cancel")).clicked() {

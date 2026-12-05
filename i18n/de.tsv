@@ -24,6 +24,7 @@
 	Accounts on this computer	Konten auf diesem Computer
 	Activity	Aktivität
 	Add account	Konto hinzufügen
+	Add the scope https://www.googleapis.com/auth/drive, and save.	Fügen Sie den Bereich https://www.googleapis.com/auth/drive hinzu, und speichern Sie.
 	An open source client for OneDrive, Dropbox, Box, and more.\nSign in to your first account to start.	Ein Open-Source-Client für OneDrive, Dropbox, Box und mehr.\nMelden Sie sich bei Ihrem ersten Konto an, um zu beginnen.
 	Answer	Antwort
 	Answer the question	Frage beantworten
@@ -43,23 +44,37 @@
 	Cannot copy "{file}": {reason}	„{file}“ lässt sich nicht kopieren: {reason}
 	Cannot limit the access to the rclone file {file}: {error}	Der Zugriff auf die rclone-Datei {file} lässt sich nicht einschränken: {error}
 	Cannot restore the old keys: {error}	Die alten Schlüssel lassen sich nicht wiederherstellen: {error}
+	Client ID	Client-ID
+	Client secret	Clientschlüssel
+	DriveCraft keeps the client secret on this computer	DriveCraft speichert den Clientschlüssel auf diesem Computer
 	DriveCraft keeps the key on this computer	DriveCraft speichert den Schlüssel auf diesem Computer
 	DriveCraft keeps the keys on this computer	DriveCraft speichert die Schlüssel auf diesem Computer
+	DriveCraft signs in with a Google app of your own. Make the app one time in Google Cloud, with these steps. Only you use the app, so Google does not review it.	DriveCraft meldet sich mit Ihrer eigenen Google-App an. Erstellen Sie die App einmal in Google Cloud, mit diesen Schritten. Nur Sie nutzen die App, daher prüft Google sie nicht.
 	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft synchronisiert nur diesen Ordner. Wenn der Ordner nicht existiert, erstellt DriveCraft ihn. Geben Sie einen Ordner in Ihrem Home-Ordner ein, zum Beispiel Documents, oder einen vollständigen Pfad, der mit / beginnt.
 	DriveCraft syncs the filesystem of pixeldrain. It needs the Prepaid plan or a Pro subscription. Make an API key on the website of pixeldrain, then paste it here.	DriveCraft synchronisiert das Dateisystem von pixeldrain. Es braucht den Prepaid-Tarif oder ein Pro-Abo. Erstellen Sie einen API-Schlüssel auf der Website von pixeldrain und fügen Sie ihn hier ein.
 	Folder on the server	Ordner auf dem Server
+	How to make a Google app	So erstellen Sie eine Google-App
+	Make a new project in Google Cloud, for example "DriveCraft".	Erstellen Sie ein neues Projekt in Google Cloud, zum Beispiel „DriveCraft“.
 	Make an API key	API-Schlüssel erstellen
+	Make an OAuth client of the type "Desktop app". Copy its client ID and its client secret.	Erstellen Sie einen OAuth-Client vom Typ „Desktop-App“. Kopieren Sie seine Client-ID und seinen Clientschlüssel.
+	Open the page	Seite öffnen
+	Paste them below, and click Sign in. Google shows that it did not verify the app: this is correct, because you made it. Click "Advanced", then the name of your app.	Fügen Sie beide unten ein, und klicken Sie auf Anmelden. Google zeigt, dass es die App nicht bestätigt hat: Das ist richtig, denn Sie haben sie erstellt. Klicken Sie auf „Erweitert“ und dann auf den Namen Ihrer App.
+	Publish the app. If you do not publish it, Google ends the sign-in after 7 days.	Veröffentlichen Sie die App. Wenn Sie sie nicht veröffentlichen, beendet Google die Anmeldung nach 7 Tagen.
 	Region (only if your provider needs it)	Region (nur wenn Ihr Anbieter sie verlangt)
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3 hat keine Anmeldesitzung, daher braucht rclone die Schlüssel bei jeder Synchronisierung. Sie bleiben in der rclone-Datei von DriveCraft, und nur Ihr Benutzerkonto kann sie lesen. DriveCraft hat keinen Server, daher geht nichts an DriveCraft.
 	Secret access key	Geheimer Zugriffsschlüssel
+	Select the new project at the top of the page. Then enable the Google Drive API.	Wählen Sie oben auf der Seite das neue Projekt aus. Aktivieren Sie dann die Google Drive API.
+	Start the Google Auth Platform. Type an app name and your email, and select "External" as the audience.	Starten Sie die Google Auth Platform. Geben Sie einen App-Namen und Ihre E-Mail-Adresse ein, und wählen Sie „Extern“ als Zielgruppe.
 	The API key does not work. The sync of this account waits until you sign in again with a new key.	Der API-Schlüssel funktioniert nicht. Die Synchronisierung dieses Kontos wartet, bis Sie sich mit einem neuen Schlüssel erneut anmelden.
 	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	Der API-Schlüssel von „{name}“ funktioniert nicht. Melden Sie sich mit einem neuen Schlüssel erneut an, um die Synchronisierung fortzusetzen.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Der Zugriffsschlüssel funktioniert nicht. Die Synchronisierung dieses Kontos wartet, bis Sie sich mit einem neuen Schlüssel erneut anmelden.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Der Zugriffsschlüssel von „{name}“ funktioniert nicht. Melden Sie sich mit einem neuen Schlüssel erneut an, um die Synchronisierung fortzusetzen.
+	The client ID or the client secret is not valid.	Die Client-ID oder der Clientschlüssel ist nicht gültig.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Der Server akzeptiert den Schlüssel dieses Computers nicht. Die Synchronisierung dieses Kontos wartet, bis Sie sich erneut anmelden.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Der Server von „{name}“ akzeptiert den Schlüssel dieses Computers nicht. Melden Sie sich erneut an, um die Synchronisierung fortzusetzen.
 	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Dieser API-Schlüssel gehört dem pixeldrain-Benutzer „{user}“, nicht „{old}“. Melden Sie sich mit einem Schlüssel von „{old}“ erneut an. Um die Dateien von „{user}“ zu synchronisieren, fügen Sie ein neues Konto hinzu.
 	This value is not valid.	Dieser Wert ist nicht gültig.
+	To use a different Google app, type its client ID and client secret. To keep your Google app, leave both fields empty.	Für eine andere Google-App geben Sie deren Client-ID und Clientschlüssel ein. Um Ihre Google-App zu behalten, lassen Sie beide Felder leer.
 	Type a new API key.	Geben Sie einen neuen API-Schlüssel ein.
 	Type a new access key. The server and the bucket stay the same.	Geben Sie einen neuen Zugriffsschlüssel ein. Server und Bucket bleiben gleich.
 	Type the API key.	Geben Sie den API-Schlüssel ein.
@@ -141,6 +156,7 @@
 	pixeldrain does not accept this API key	pixeldrain akzeptiert diesen API-Schlüssel nicht
 	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain gibt keinen Zugriff auf das Dateisystem. Das Dateisystem braucht den Prepaid-Tarif oder ein Pro-Abo
 	rclone did not keep the key of the server	rclone hat den Schlüssel des Servers nicht gespeichert
+	rclone needs the client ID and the client secret each time it renews the sign-in. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	rclone braucht die Client-ID und den Clientschlüssel jedes Mal, wenn es die Anmeldung erneuert. Sie bleiben in der rclone-Datei von DriveCraft, und nur Ihr Benutzerkonto kann sie lesen. DriveCraft hat keinen Server, daher geht nichts an DriveCraft.
 	the folder on the server is a home folder or a .ssh folder. Type another folder.	der Ordner auf dem Server ist ein Home-Ordner oder ein .ssh-Ordner. Geben Sie einen anderen Ordner ein.
 	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	der Server hat den Schlüssel dieses Computers nicht akzeptiert. Stellen Sie sicher, dass der Server SSH-Schlüssel erlaubt.
 	the server did not accept the user name or the password	der Server hat den Benutzernamen oder das Passwort nicht akzeptiert
