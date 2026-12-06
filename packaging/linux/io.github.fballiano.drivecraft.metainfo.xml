@@ -87,6 +87,15 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.22.0" date="2026-12-06">
+      <description>
+        <ul>
+          <li>Safer files: DriveCraft writes its settings, the file lists, and the sync rules in a safe way. A crash or a power loss no longer leaves an empty file.</li>
+          <li>The folder window of "Change…" on the Account tab no longer stops DriveCraft while it is open. On macOS, this window could make DriveCraft stop.</li>
+          <li>Updated libraries, also the libraries of the window (egui 0.38) and of the tray icon.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.21.0" date="2026-12-06">
       <description>
         <ul>
