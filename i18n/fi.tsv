@@ -35,6 +35,7 @@
 	Bucket, and a folder in it if you want	Bucket ja halutessasi sen kansio
 	Cancel	Peruuta
 	Cannot change the start at login: {error}	Käynnistystä kirjautuessa ei voi muuttaa: {error}
+	Cannot open the folder selection: {error}	Kansion valintaa ei voi avata: {error}
 	Cannot connect the account. Check the server address, the region, and the bucket.	Tiliä ei voi yhdistää. Tarkista palvelimen osoite, alue ja bucket.
 	Cannot connect the account. The folder on the server is not valid.	Tiliä ei voi yhdistää. Palvelimen kansio ei kelpaa.
 	Cannot connect the account. The server address is not valid.	Tiliä ei voi yhdistää. Palvelimen osoite ei kelpaa.

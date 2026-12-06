@@ -11,6 +11,10 @@ use cap_std::fs::Dir;
 use crate::i18n::{t, tf};
 use serde::{Deserialize, Serialize};
 
+/// The age of a temporary file of `craft_atomic` that a crash left in the
+/// settings folder. No write takes so long.
+const STALE_TEMP_FILE: std::time::Duration = std::time::Duration::from_secs(3600);
+
 /// The app-wide settings, and the accounts.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
@@ -375,6 +379,9 @@ impl Settings {
         if !path.exists() {
             return Ok(Settings::default());
         }
+        // A crash during a write leaves the temporary file of craft_atomic.
+        // The age limit keeps the file of a write that runs now.
+        let _ = craft_atomic::sweep_temp_files(&Self::dir(), STALE_TEMP_FILE);
         let text = fs::read_to_string(&path)?;
         let (settings, migrated) = Self::parse(&text).with_context(|| {
             tf(
@@ -437,11 +444,14 @@ impl Settings {
             .collect()
     }
 
+    /// Writes settings.toml with `craft_atomic`: a crash or a power loss
+    /// leaves the old file or the new one, never an empty file (an empty file
+    /// loses all the accounts).
     pub fn save(&self) -> Result<()> {
         create_private_dir(&Self::dir())?;
-        let tmp = Self::file().with_extension("toml.tmp");
-        fs::write(&tmp, toml::to_string_pretty(self)?)?;
-        fs::rename(&tmp, Self::file())?;
+        craft_atomic::WriteOptions::default()
+            .with_new_file_permissions(craft_atomic::NewFilePermissions::Private)
+            .atomic_write(&Self::file(), toml::to_string_pretty(self)?.as_bytes())?;
         Ok(())
     }
 }

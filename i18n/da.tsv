@@ -35,6 +35,7 @@
 	Bucket, and a folder in it if you want	Bucket og eventuelt en mappe i den
 	Cancel	Annuller
 	Cannot change the start at login: {error}	Kan ikke ændre start ved login: {error}
+	Cannot open the folder selection: {error}	Kan ikke åbne valget af mappe: {error}
 	Cannot connect the account. Check the server address, the region, and the bucket.	Kontoen kan ikke forbindes. Kontrollér serveradressen, regionen og bucket.
 	Cannot connect the account. The folder on the server is not valid.	Kan ikke forbinde kontoen. Mappen på serveren er ikke gyldig.
 	Cannot connect the account. The server address is not valid.	Kan ikke forbinde kontoen. Serveradressen er ikke gyldig.

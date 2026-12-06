@@ -83,9 +83,7 @@ impl Snapshot {
     }
 
     pub fn save(&self, path: &Path) -> Result<()> {
-        let tmp = path.with_extension("json.tmp");
-        fs::write(&tmp, serde_json::to_vec(self)?)?;
-        fs::rename(&tmp, path)?;
+        craft_atomic::atomic_write(path, &serde_json::to_vec(self)?)?;
         Ok(())
     }
 
@@ -360,6 +358,28 @@ mod tests {
         paths.sort();
         assert_eq!(paths, vec!["Docs/Sub/a.txt", "root.txt"]);
         assert_eq!(s.files["Docs/Sub/a.txt"].0, 2);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn save_replaces_the_list_and_leaves_no_temporary_file() {
+        let dir = std::env::temp_dir().join("drivecraft-snapshot-save-test");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("local")).unwrap();
+        fs::write(dir.join("local/a.txt"), "1").unwrap();
+        let path = dir.join("snapshot-r.json");
+        let first = Snapshot::take("r", &dir.join("local"), |_| true);
+        first.save(&path).unwrap();
+        fs::write(dir.join("local/b.txt"), "22").unwrap();
+        let second = Snapshot::take("r", &dir.join("local"), |_| true);
+        second.save(&path).unwrap();
+        let loaded = Snapshot::load(&path).unwrap();
+        assert_eq!(loaded.files, second.files);
+        let names: Vec<_> = fs::read_dir(&dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        assert_eq!(names.len(), 2, "{names:?}");
         let _ = fs::remove_dir_all(&dir);
     }
 }

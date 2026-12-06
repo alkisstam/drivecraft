@@ -3479,7 +3479,7 @@ impl Engine {
         }
         let rules = a.filter_rules(self.settings.download_blocked_files);
         let filters = Settings::filters_file(&id);
-        fs::write(&filters, &rules)?;
+        craft_atomic::atomic_write(&filters, rules.as_bytes())?;
         // Bisync stops when the filter rules differ from the rules of the
         // last resync, for example after a DriveCraft update. Then this sync
         // must be a resync. A resync never deletes. This check comes after

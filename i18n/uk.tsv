@@ -35,6 +35,7 @@
 	Bucket, and a folder in it if you want	Bucket і, за бажанням, папка в ньому
 	Cancel	Скасувати
 	Cannot change the start at login: {error}	Не вдалося змінити запуск під час входу: {error}
+	Cannot open the folder selection: {error}	Не вдалося відкрити вибір папки: {error}
 	Cannot connect the account. Check the server address, the region, and the bucket.	Не вдалося під’єднати обліковий запис. Перевірте адресу сервера, регіон і bucket.
 	Cannot connect the account. The folder on the server is not valid.	Не вдалося під’єднати обліковий запис. Тека на сервері недійсна.
 	Cannot connect the account. The server address is not valid.	Не вдалося під’єднати обліковий запис. Адреса сервера недійсна.

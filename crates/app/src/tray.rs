@@ -141,7 +141,7 @@ mod imp {
                 ctx1.request_repaint();
             }
         }));
-        MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
+        MenuEvent::set_event_handler(Some(std::sync::Arc::new(move |event: MenuEvent| {
             let action = match event.id.0.as_str() {
                 "open" => TrayAction::Open,
                 "sync" => TrayAction::SyncNow,
@@ -151,7 +151,7 @@ mod imp {
             };
             let _ = tx.send(action);
             ctx.request_repaint();
-        }));
+        })));
 
         Ok(Tray {
             icon,
