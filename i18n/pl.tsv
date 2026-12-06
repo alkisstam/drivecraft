@@ -35,6 +35,7 @@
 	Bucket, and a folder in it if you want	Bucket i opcjonalnie folder w nim
 	Cancel	Anuluj
 	Cannot change the start at login: {error}	Nie można zmienić uruchamiania przy logowaniu: {error}
+	Cannot open the folder selection: {error}	Nie można otworzyć wyboru folderu: {error}
 	Cannot connect the account. Check the server address, the region, and the bucket.	Nie można połączyć konta. Sprawdź adres serwera, region i bucket.
 	Cannot connect the account. The folder on the server is not valid.	Nie można połączyć konta. Folder na serwerze jest nieprawidłowy.
 	Cannot connect the account. The server address is not valid.	Nie można połączyć konta. Adres serwera jest nieprawidłowy.

@@ -35,6 +35,7 @@
 	Bucket, and a folder in it if you want	Bucket a případně složka v něm
 	Cancel	Zrušit
 	Cannot change the start at login: {error}	Nelze změnit spouštění po přihlášení: {error}
+	Cannot open the folder selection: {error}	Nelze otevřít výběr složky: {error}
 	Cannot connect the account. Check the server address, the region, and the bucket.	Účet nelze připojit. Zkontrolujte adresu serveru, region a bucket.
 	Cannot connect the account. The folder on the server is not valid.	Účet nelze připojit. Složka na serveru není platná.
 	Cannot connect the account. The server address is not valid.	Účet nelze připojit. Adresa serveru není platná.

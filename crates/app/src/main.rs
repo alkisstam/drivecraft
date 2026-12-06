@@ -359,6 +359,8 @@ struct App {
     manage_autostart: bool,
     /// The state of the start at login that this run registered last.
     autostart_applied: Option<bool>,
+    /// The folder dialogs. Each request carries the id of its account.
+    dialogs: craft_dialogs::Dialogs<String>,
 }
 
 impl App {
@@ -412,6 +414,9 @@ impl App {
             .as_ref()
             .map(|s| gpu::display_name(s.adapter.get_info().backend));
         app.manage_autostart = true;
+        let ctx = cc.egui_ctx.clone();
+        app.dialogs =
+            craft_dialogs::Dialogs::new(craft_dialogs::Wake::new(move || ctx.request_repaint()));
         app
     }
 
@@ -464,6 +469,7 @@ impl App {
             gpu_name: None,
             manage_autostart: false,
             autostart_applied: None,
+            dialogs: craft_dialogs::Dialogs::new(craft_dialogs::Wake::none()),
         }
     }
 
@@ -493,6 +499,38 @@ impl App {
     fn account_name(&self, id: &str) -> String {
         self.account(id)
             .map_or_else(|| id.to_string(), |a| a.name.clone())
+    }
+
+    /// The answers of the folder dialog of "Change…" in the Account tab.
+    fn handle_dialogs(&mut self) {
+        for (id, answer) in self.dialogs.take_answers() {
+            match answer {
+                craft_dialogs::Answer::Paths(paths) => {
+                    // The account can be gone, or have a new name, since the
+                    // dialog opened.
+                    let account = self
+                        .settings
+                        .as_ref()
+                        .and_then(|s| s.accounts.iter().find(|a| a.id == id));
+                    if let (Some(account), Some(dir)) = (account, paths.into_iter().next()) {
+                        self.engine.send(Command::UpdateAccount {
+                            account: id,
+                            name: account.name.clone(),
+                            local_dir: dir,
+                        });
+                    }
+                }
+                craft_dialogs::Answer::Unavailable(error) => self.add_activity(
+                    EntryKind::Error,
+                    Some(id),
+                    tf(
+                        "Cannot open the folder selection: {error}",
+                        &[("error", &error)],
+                    ),
+                ),
+                _ => {}
+            }
+        }
     }
 
     fn add_activity(&mut self, kind: EntryKind, account: Option<String>, text: String) {
@@ -904,6 +942,7 @@ fn dirs_home() -> Option<PathBuf> {
 impl eframe::App for App {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.handle_events();
+        self.handle_dialogs();
         self.handle_tray(ctx);
         // A second start of DriveCraft asks this one to show its window.
         if let Some(request) = &mut self.show_request {
@@ -922,7 +961,7 @@ impl eframe::App for App {
         }
     }
 
-    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         // eframe shows the window after its first frame. On X11, egui draws a
         // hidden window at the start (it knows no occlusion yet), so the
         // window would show after a start at login. eframe applies this
@@ -931,6 +970,8 @@ impl eframe::App for App {
             ui.ctx().send_viewport_cmd(ViewportCommand::Visible(false));
         }
         self.draw(ui);
+        // The dialogs that this frame asked for, with the window as parent.
+        self.dialogs.show_pending(Some(&*frame));
         // The third frame on screen: the first two were drawn without a
         // crash of the driver.
         if self.window_visible

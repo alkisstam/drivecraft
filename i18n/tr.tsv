@@ -35,6 +35,7 @@
 	Bucket, and a folder in it if you want	Bucket ve isterseniz içindeki bir klasör
 	Cancel	İptal
 	Cannot change the start at login: {error}	Oturum açılınca başlatma ayarı değiştirilemiyor: {error}
+	Cannot open the folder selection: {error}	Klasör seçimi açılamıyor: {error}
 	Cannot connect the account. Check the server address, the region, and the bucket.	Hesap bağlanamıyor. Sunucu adresini, bölgeyi ve bucket'ı kontrol edin.
 	Cannot connect the account. The folder on the server is not valid.	Hesap bağlanamıyor. Sunucudaki klasör geçerli değil.
 	Cannot connect the account. The server address is not valid.	Hesap bağlanamıyor. Sunucu adresi geçerli değil.

@@ -35,6 +35,7 @@
 	Bucket, and a folder in it if you want	Bucket, och en mapp i den om du vill
 	Cancel	Avbryt
 	Cannot change the start at login: {error}	Det går inte att ändra start vid inloggning: {error}
+	Cannot open the folder selection: {error}	Det går inte att öppna mappvalet: {error}
 	Cannot connect the account. Check the server address, the region, and the bucket.	Det går inte att ansluta kontot. Kontrollera serveradressen, regionen och bucketen.
 	Cannot connect the account. The folder on the server is not valid.	Det går inte att ansluta kontot. Mappen på servern är inte giltig.
 	Cannot connect the account. The server address is not valid.	Det går inte att ansluta kontot. Serveradressen är inte giltig.

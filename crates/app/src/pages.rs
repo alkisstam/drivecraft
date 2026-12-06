@@ -1301,16 +1301,16 @@ fn account_settings(app: &mut App, ui: &mut Ui, account: &Account) {
                 },
                 |ui, ()| {
                     let busy = app.syncing.as_ref().is_some_and(|s| s.account == id);
-                    if secondary(ui, !busy, t("Change…")).clicked()
-                        && let Some(dir) = rfd::FileDialog::new()
-                            .set_directory(&account.local_dir)
-                            .pick_folder()
-                    {
-                        app.engine.send(Command::UpdateAccount {
-                            account: id.clone(),
-                            name: account.name.clone(),
-                            local_dir: dir,
-                        });
+                    if secondary(ui, !busy, t("Change…")).clicked() {
+                        // The answer comes in a later frame (App::handle_dialogs).
+                        if app.dialogs.is_open() || app.dialogs.queued() > 0 {
+                            app.dialogs.raise();
+                        } else {
+                            app.dialogs.ask(
+                                craft_dialogs::FileDialog::folder().directory(&account.local_dir),
+                                id.clone(),
+                            );
+                        }
                     }
                     if secondary(ui, true, &format!("{}  {}", icons::FOLDER_OPEN, t("Open")))
                         .on_hover_text(tf("Open in {app}", &[("app", file_manager_name())]))

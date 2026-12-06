@@ -35,6 +35,7 @@
 	Bucket, and a folder in it if you want	Bucket, en eventueel een map daarin
 	Cancel	Annuleren
 	Cannot change the start at login: {error}	Kan "Starten bij aanmelden" niet wijzigen: {error}
+	Cannot open the folder selection: {error}	Kan de mapkeuze niet openen: {error}
 	Cannot connect the account. Check the server address, the region, and the bucket.	Kan het account niet verbinden. Controleer het serveradres, de regio en de bucket.
 	Cannot connect the account. The folder on the server is not valid.	Kan het account niet verbinden. De map op de server is niet geldig.
 	Cannot connect the account. The server address is not valid.	Kan het account niet verbinden. Het serveradres is niet geldig.

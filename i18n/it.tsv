@@ -35,6 +35,7 @@
 	Bucket, and a folder in it if you want	Bucket, e una cartella al suo interno se vuoi
 	Cancel	Annulla
 	Cannot change the start at login: {error}	Impossibile modificare l'avvio all'accesso: {error}
+	Cannot open the folder selection: {error}	Impossibile aprire la scelta della cartella: {error}
 	Cannot connect the account. Check the server address, the region, and the bucket.	Impossibile connettere l'account. Controlla l'indirizzo del server, la regione e il bucket.
 	Cannot connect the account. The folder on the server is not valid.	Impossibile collegare l'account. La cartella sul server non è valida.
 	Cannot connect the account. The server address is not valid.	Impossibile collegare l'account. L'indirizzo del server non è valido.

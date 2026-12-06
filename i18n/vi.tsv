@@ -35,6 +35,7 @@
 	Bucket, and a folder in it if you want	Bucket, và một thư mục trong đó nếu bạn muốn
 	Cancel	Hủy
 	Cannot change the start at login: {error}	Không thể thay đổi việc khởi động khi đăng nhập: {error}
+	Cannot open the folder selection: {error}	Không thể mở hộp chọn thư mục: {error}
 	Cannot connect the account. Check the server address, the region, and the bucket.	Không thể kết nối tài khoản. Hãy kiểm tra địa chỉ máy chủ, vùng và bucket.
 	Cannot connect the account. The folder on the server is not valid.	Không thể kết nối tài khoản. Thư mục trên máy chủ không hợp lệ.
 	Cannot connect the account. The server address is not valid.	Không thể kết nối tài khoản. Địa chỉ máy chủ không hợp lệ.

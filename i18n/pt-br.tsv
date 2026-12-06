@@ -35,6 +35,7 @@
 	Bucket, and a folder in it if you want	Bucket e, se quiser, uma pasta dentro dele
 	Cancel	Cancelar
 	Cannot change the start at login: {error}	Não é possível alterar a abertura ao iniciar sessão: {error}
+	Cannot open the folder selection: {error}	Não é possível abrir a escolha da pasta: {error}
 	Cannot connect the account. Check the server address, the region, and the bucket.	Não é possível conectar a conta. Verifique o endereço do servidor, a região e o bucket.
 	Cannot connect the account. The folder on the server is not valid.	Não é possível conectar a conta. A pasta no servidor não é válida.
 	Cannot connect the account. The server address is not valid.	Não é possível conectar a conta. O endereço do servidor não é válido.
