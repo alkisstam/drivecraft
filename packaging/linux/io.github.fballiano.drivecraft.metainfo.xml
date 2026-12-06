@@ -87,6 +87,13 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.21.0" date="2026-12-06">
+      <description>
+        <ul>
+          <li>New: Sync now for one account. Each account on Overview and its Account tab have a Sync now button. That account syncs next, after the sync that runs now. The other accounts sync at their interval.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.20.0" date="2026-12-05">
       <description>
         <ul>
