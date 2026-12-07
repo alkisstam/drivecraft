@@ -11,8 +11,6 @@
 
 use std::sync::mpsc::Sender;
 
-use eframe::egui;
-
 // On other systems, nothing sends these actions, because there is no tray.
 #[cfg_attr(
     not(any(target_os = "macos", target_os = "windows", target_os = "linux")),
@@ -37,8 +35,8 @@ pub enum TrayState {
 }
 
 /// True when DriveCraft can hide its window and show it again from the
-/// tray. On Linux, winit cannot hide a window on Wayland, so there the
-/// window stays open, and closing it stops DriveCraft.
+/// tray. winit cannot hide a window on Wayland, so there DriveCraft closes
+/// the window and opens a new one (`main`).
 pub fn hides_window() -> bool {
     #[cfg(target_os = "linux")]
     {
@@ -97,7 +95,7 @@ mod imp {
         Icon::from_rgba(rgba.pixels, rgba.size, rgba.size).expect("valid tray icon")
     }
 
-    pub fn create(ctx: egui::Context, tx: Sender<TrayAction>) -> Result<Tray, String> {
+    pub fn create(waker: crate::Waker, tx: Sender<TrayAction>) -> Result<Tray, String> {
         let item = |id: &str, english: &'static str| {
             (MenuItem::with_id(id, t(english), true, None), english)
         };
@@ -129,7 +127,7 @@ mod imp {
         let builder = builder.with_icon(icon_for(TrayState::Idle));
         let icon = builder.build().map_err(|e| e.to_string())?;
 
-        let (tx1, ctx1) = (tx.clone(), ctx.clone());
+        let (tx1, waker1) = (tx.clone(), waker.clone());
         TrayIconEvent::set_event_handler(Some(move |event: TrayIconEvent| {
             if let TrayIconEvent::Click {
                 button: MouseButton::Left,
@@ -138,7 +136,7 @@ mod imp {
             } = event
             {
                 let _ = tx1.send(TrayAction::Toggle);
-                ctx1.request_repaint();
+                waker1.wake();
             }
         }));
         MenuEvent::set_event_handler(Some(std::sync::Arc::new(move |event: MenuEvent| {
@@ -150,7 +148,7 @@ mod imp {
                 _ => return,
             };
             let _ = tx.send(action);
-            ctx.request_repaint();
+            waker.wake();
         })));
 
         Ok(Tray {
@@ -208,7 +206,7 @@ mod imp {
     /// The data of the tray item. ksni reads it on its own thread.
     struct Item {
         tx: Sender<TrayAction>,
-        ctx: egui::Context,
+        waker: crate::Waker,
         icon: Vec<Icon>,
         status: String,
     }
@@ -216,7 +214,7 @@ mod imp {
     impl Item {
         fn send(&self, action: TrayAction) {
             let _ = self.tx.send(action);
-            self.ctx.request_repaint();
+            self.waker.wake();
         }
     }
 
@@ -294,10 +292,10 @@ mod imp {
         }
     }
 
-    pub fn create(ctx: egui::Context, tx: Sender<TrayAction>) -> Result<Tray, String> {
+    pub fn create(waker: crate::Waker, tx: Sender<TrayAction>) -> Result<Tray, String> {
         let item = Item {
             tx,
-            ctx,
+            waker,
             icon: icon_for(TrayState::Idle),
             status: t("Starting…").into(),
         };
@@ -353,7 +351,7 @@ mod imp {
 
     pub struct Tray;
 
-    pub fn create(_ctx: egui::Context, _tx: Sender<TrayAction>) -> Result<Tray, String> {
+    pub fn create(_waker: crate::Waker, _tx: Sender<TrayAction>) -> Result<Tray, String> {
         Err("the tray icon is not available on this platform yet".into())
     }
 
